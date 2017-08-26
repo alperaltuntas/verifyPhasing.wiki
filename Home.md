@@ -7,8 +7,6 @@ To verify the correctness of the phasing mechanism which is crucial for the corr
 We represent these domains in Promela using compound types. The declaration of the compound type Domain, which only includes a boolean member designating whether the domain has completed its current phase, is followed by a definition of array of domains with two entries: The first is the parent and the second is the child. For convenience we also define two macros ```iparent``` and ```ichild``` to refer to the array indices corresponding to these domains.
 
 ```
-\begin{figure}[h]
-\begin{lstlisting}
 typedef Domain{
   bool phaseCompleted = true;
 }
@@ -216,11 +214,11 @@ ltl notsafe {eventually !safe}
 
 Using ```extractPhaseArrangements.py```, we extract the unique phase arrangements from the SPIN output. Considering the number of phases and the rate of concurrency, we pick the following phase arrangement:
 
-\begin{lstlisting}
+```
 phaseBegins     = [1, 1, 1, 1, 1, 0]
 phaseConcurrent = [1, 1, 1, 0, 1, 0]
-\end{lstlisting}
-
+```
+which translates to
 ```
 Phase 0: Timestep initialization. (concurrent)
 Phase 1: GWCE Assembly. (concurrent)
