@@ -223,7 +223,7 @@ which translates to
 Phase 0: Timestep initialization. (concurrent)
 Phase 1: GWCE Assembly. (concurrent)
 Phase 2: GWCE Solver. (concurrent)
-Phase 3: Wet/Dry Algm - 1st half. (concurrent)
+Phase 3: Wet/Dry Algm - 1st half. (not concurrent)
 Phase 4: Wet/Dry Algm - 2st half and  Momentum Eqns Solver. (concurrent)
 ```
 
