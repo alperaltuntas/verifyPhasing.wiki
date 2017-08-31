@@ -23,10 +23,10 @@ Other domain properties that we explicitly incorporate in the verification model
 In the verification model, we represent these quantities in a highly abstract manner. For each critical quantity, we define a single global variable. These global variables are of type ```byte``` (which can take any integer value between 0 and 255), and each variable represents the entire state of both domains for a particular critical quantity. More precisely, these variables represent the version difference between the states of parent and the child quantities.
 
 ```
-byte eta = 0;
-byte wd = 0;
-byte v = 0;
-byte tau = 0;
+byte eta = 0;   // elevations
+byte wd = 0;    // wet/dry states
+byte v = 0;     // velocities
+byte tau = 0;   // wind parameters
 ```
 
 ## Timestepping Routines
