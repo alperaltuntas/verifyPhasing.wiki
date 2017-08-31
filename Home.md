@@ -23,10 +23,10 @@ Other domain properties that we explicitly incorporate in the verification model
 In the verification model, we represent these quantities in a highly abstract manner. For each critical quantity, we define a single global variable. These global variables are of type ```byte``` (which can take any integer value between 0 and 255), and each variable represents the entire state of both domains for a particular critical quantity. More precisely, these variables represent the version difference between the states of parent and the child quantities.
 
 ```
-byte cq_elevation = 0;
-byte cq_wetdry = 0;
-byte cq_velocity = 0;
-byte cq_wind = 0;
+byte eta = 0;
+byte wd = 0;
+byte v = 0;
+byte tau = 0;
 ```
 
 ## Timestepping Routines
@@ -37,42 +37,42 @@ At every ADCIRC++ timestep, several computational routines are called in sequenc
 inline exec_routine(i){
   if
   :: i==0 -> // Routine 0: Timestep initialization
-      modify(cq_wind);
-      copy(cq_wind,0);
-      copy(cq_elevation,0);
-      copy(cq_velocity,0);
+      write(tau);
+      copy(tau,0);
+      copy(eta,0);
+      copy(v,0);
 
   :: i==1 -> // Routine 1: GWCE Assembly
       skip;
 
   :: i==2 -> // Routine 2: GWCE Solver
-      modify(cq_elevation);
-      copy(cq_elevation,0);
+      write(eta);
+      copy(eta,0);
 
   :: i==3 -> // Routine 3: Wet/Dry Algm (1st half)
-      modify(cq_elevation);
-      modify(cq_wetdry);
-      copy(cq_wetdry,1);
+      write(eta);
+      write(wd);
+      copy(wd,1);
 
   :: i==4 -> // Routine 4: Wet/Dry Algm (2nd half)
-      modify(cq_wetdry);
-      copy(cq_wetdry,0);
+      write(wd);
+      copy(wd,0);
 
   :: i==5 -> // Routine 5: Momentum Eqns Solver
-      modify(cq_velocity);
-      copy(cq_velocity,0);
+      write(v);
+      copy(v,0);
   fi
 }
 ```
 
-These routines in the actual ADCIRC++ code contain complex numerical and logical operations carried out over the entire computational grid to obtain the time history of nodal quantities. In the verification model, however, we abstract away from the computational aspects and only incorporate two aspects of these routines: (1) The control points at which the critical quantities are updated, i.e., re-assigned (in both parent and child domains) and (2) the control points at which these quantities are copied from parent to child, by the child. These critical operations are represented in the routines by two inlines, ```modify``` (or **write**) and ```copy```, called within the timestep routines. 
+These routines in the actual ADCIRC++ code contain complex numerical and logical operations carried out over the entire computational grid to obtain the time history of nodal quantities. In the verification model, however, we abstract away from the computational aspects and only incorporate two aspects of these routines: (1) The control points at which the critical quantities are updated, i.e., re-assigned (in both parent and child domains) and (2) the control points at which these quantities are copied from parent to child, by the child. These critical operations are represented in the routines by two inlines, ```write``` and ```copy```, called within the timestep routines. 
 
-Before describing the timestep routines further, we look at ```modify``` and ```copy``` inlines operating on the critical quantities. The control points where the inline ```modify``` is called correspond to the locations in the actual code where the critical quantities are updated (through re-assignment). In our verification model, a call to inline ```modify``` by parent increments the global variable associated with the critical quantity that's being updated in the actual code. A call by child, however, decrements the global variables. Thus, these global variables keep a record of ``version difference'' between the critical quantities of the parent and child. The incrementation and decrementation operations are carried out atomically, so no race condition exists on these global variables. 
+Before describing the timestep routines further, we look at ```write``` and ```copy``` inlines operating on the critical quantities. The control points where the inline ```write``` is called correspond to the locations in the actual code where the critical quantities are updated (through re-assignment). In our verification model, a call to inline ```write``` by parent increments the global variable associated with the critical quantity that's being updated in the actual code. A call by child, however, decrements the global variables. Thus, these global variables keep a record of ``version difference'' between the critical quantities of the parent and child. The incrementation and decrementation operations are carried out atomically, so no race condition exists on these global variables. 
 
 Similarly, the inline ```copy``` is a high-level absraction of the actual copy operation (from parent to child). The inline actually does not copy any information. Instead, for the child domain, a macro named ```CHECK\_SAFETY``` is executed to check various safety properties. The argument ```threshold``` specifies maximum allowable phase differences between the child domain and parent domain quantities when copy operation is carried out. Normally, the threshold needs to be zero. In other words, the value that the child gets from its parent at phase p must be the same as the value that the parent has computed when the parent was at the same location. However, there is an exception: The copied values for the intermediate wet/dry states (during the first half of the wetting and drying algorithm) may be from the next stage (the second half of the wetting and drying algorithm). Thus, the threshold, which is the second argument of ```copy``` is zero for all of the computational routines, except for the routine representing the first half of the wetdry algorithm.
 
 ```
-inline modify(var){
+inline write(var){
   if
   :: isParent() -> var++;
   :: else -> var--;
